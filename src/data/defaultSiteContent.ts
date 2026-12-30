@@ -21,7 +21,7 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
   couponCode: '7DAYS10',
   couponDiscountPercent: 10,
   localDeliveryFee: 50,
-  adminPasscode: '7days2026',
+  adminPasscodeHash: 'ca4a75a2ebb07b8683f73766c7884a3341167835b60fc07981bc25c79ce0dba9',
   offerBanner: {
     enabled: true,
     badge: 'NEW YEAR DHAMAKA OFFER',

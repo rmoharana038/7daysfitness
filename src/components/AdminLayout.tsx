@@ -73,10 +73,10 @@ export const AdminLayout: React.FC<{ children: React.ReactNode }> = ({ children 
           </div>
 
           <form
-            onSubmit={(e) => {
+            onSubmit={async (e) => {
               e.preventDefault();
               if (lockRemaining > 0) return;
-              const ok = loginAdmin(passcode);
+              const ok = await loginAdmin(passcode);
               if (ok) {
                 setFailedAttempts(0);
                 setPasscode('');

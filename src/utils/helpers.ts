@@ -45,6 +45,14 @@ export function safeImageSrc(src: string | undefined | null, fallback = '/assets
   return fallback;
 }
 
+export async function hashPasscode(passcode: string): Promise<string> {
+  const input = new TextEncoder().encode(`7df-v1:${passcode.trim()}`);
+  const digest = await crypto.subtle.digest('SHA-256', input);
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
 export function isValidPhone(phone: string): boolean {
   const digits = phone.replace(/\D/g, '');
   return digits.length >= 10 && digits.length <= 15;

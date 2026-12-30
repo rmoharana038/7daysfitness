@@ -30,7 +30,7 @@ A modern, responsive gym website + full e-commerce supplement store + two dedica
 - Checkout saves orders straight to the **Store & Sales Admin**, decrements stock automatically, triggers a **Netlify Form** email alert when hosted on Netlify, and generates a one-click **WhatsApp order confirmation message**.
 
 ### 3. Two Dedicated Admin Panels + Website Editor (`/admin`)
-- Default passcode: **`7days2026`** (editable inside Website Editor).
+- Passcode-protected (SHA-256 hashed, changeable inside **Website Editor**). Admin routes are not linked anywhere in the public header or footer.
 - **Clients Admin Panel (`/admin/clients`):**
   - Track members, active/expiring/expired/pending leads, payment dues, revenue charts, and fitness goals.
   - Add / Edit / Delete clients with auto-calculated expiry dates.

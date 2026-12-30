@@ -10,7 +10,7 @@ import type {
 import { DEFAULT_SITE_CONTENT } from '../data/defaultSiteContent';
 import { DEFAULT_PRODUCTS } from '../data/defaultProducts';
 import { DEFAULT_CLIENTS, DEFAULT_ORDERS } from '../data/defaultAdminData';
-import { computeClientStatus, generateId } from '../utils/helpers';
+import { computeClientStatus, generateId, hashPasscode } from '../utils/helpers';
 
 const STORAGE_KEYS = {
   site: '7df_site_content_v1',
@@ -46,7 +46,7 @@ interface AppContextValue {
   cartOpen: boolean;
   setCartOpen: (open: boolean) => void;
   isAdminAuth: boolean;
-  loginAdmin: (passcode: string) => boolean;
+  loginAdmin: (passcode: string) => Promise<boolean>;
   logoutAdmin: () => void;
 
   // Toast
@@ -95,10 +95,19 @@ const AppContext = createContext<AppContextValue | undefined>(undefined);
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [siteContent, setSiteContent] = useState<SiteContent>(() => {
     const loaded = loadJSON(STORAGE_KEYS.site, DEFAULT_SITE_CONTENT);
-    if (loaded.email === 'contact@7daysfitnessbalasore.com') {
-      return { ...loaded, email: 'contact@7daysfitness.netlify.app' };
+    const next: SiteContent = {
+      ...DEFAULT_SITE_CONTENT,
+      ...loaded,
+      adminPasscodeHash: loaded.adminPasscodeHash || DEFAULT_SITE_CONTENT.adminPasscodeHash,
+    };
+    delete next.adminPasscode;
+    if (next.email === 'contact@7daysfitnessbalasore.com') {
+      next.email = 'contact@7daysfitness.netlify.app';
     }
-    return loaded;
+    if (next.googleMapEmbedUrl?.includes('www.google.com/maps?q=')) {
+      next.googleMapEmbedUrl = DEFAULT_SITE_CONTENT.googleMapEmbedUrl;
+    }
+    return next;
   });
   const [products, setProducts] = useState<SupplementProduct[]>(() =>
     loadJSON(STORAGE_KEYS.products, DEFAULT_PRODUCTS)
@@ -156,12 +165,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }, 3200);
   }, []);
 
-  const loginAdmin = (passcode: string): boolean => {
+  const loginAdmin = async (passcode: string): Promise<boolean> => {
     if (!passcode.trim()) {
       showToast('Please enter the passcode', 'error');
       return false;
     }
-    if (passcode.trim() === siteContent.adminPasscode) {
+    const candidateHash = await hashPasscode(passcode);
+    if (candidateHash === siteContent.adminPasscodeHash) {
       setIsAdminAuth(true);
       sessionStorage.setItem(STORAGE_KEYS.auth, 'true');
       showToast('Signed in to Admin Portal');
@@ -348,11 +358,27 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       Array.isArray(data.siteContent.services) &&
       Array.isArray(data.siteContent.plans)
     ) {
-      const cleanPasscode =
-        typeof data.siteContent.adminPasscode === 'string' && data.siteContent.adminPasscode.trim().length >= 4
-          ? data.siteContent.adminPasscode.trim()
-          : siteContent.adminPasscode;
-      setSiteContent({ ...DEFAULT_SITE_CONTENT, ...data.siteContent, adminPasscode: cleanPasscode });
+      const applySiteImport = async () => {
+        let nextHash =
+          typeof data.siteContent?.adminPasscodeHash === 'string' &&
+          /^[a-f0-9]{64}$/i.test(data.siteContent.adminPasscodeHash)
+            ? data.siteContent.adminPasscodeHash
+            : siteContent.adminPasscodeHash;
+        if (typeof data.siteContent?.adminPasscode === 'string' && data.siteContent.adminPasscode.trim().length >= 6) {
+          nextHash = await hashPasscode(data.siteContent.adminPasscode);
+        }
+        const merged: SiteContent = {
+          ...DEFAULT_SITE_CONTENT,
+          ...data.siteContent!,
+          adminPasscodeHash: nextHash,
+        };
+        delete merged.adminPasscode;
+        if (merged.googleMapEmbedUrl?.includes('www.google.com/maps?q=')) {
+          merged.googleMapEmbedUrl = DEFAULT_SITE_CONTENT.googleMapEmbedUrl;
+        }
+        setSiteContent(merged);
+      };
+      void applySiteImport();
       importedAny = true;
     }
     if (Array.isArray(data.products) && data.products.every((p) => p && typeof p.id === 'string' && typeof p.name === 'string')) {

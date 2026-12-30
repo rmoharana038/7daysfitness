@@ -3,12 +3,13 @@ import { Save, RotateCcw, Download, Flame, Phone, Globe, Tag, Lock, Eye, EyeOff 
 import { AdminLayout } from '../components/AdminLayout';
 import { useApp } from '../context/AppContext';
 import type { SiteContent } from '../types';
-import { downloadJSON } from '../utils/helpers';
+import { downloadJSON, hashPasscode } from '../utils/helpers';
 import { DEFAULT_SITE_CONTENT } from '../data/defaultSiteContent';
 
 export const SiteEditorAdminPage: React.FC = () => {
   const { siteContent, updateSiteContent, resetSiteContent, showToast } = useApp();
   const [draft, setDraft] = useState<SiteContent>(structuredClone(siteContent));
+  const [newPasscode, setNewPasscode] = useState('');
   const [showPasscode, setShowPasscode] = useState(false);
 
   useEffect(() => {
@@ -50,16 +51,20 @@ export const SiteEditorAdminPage: React.FC = () => {
     }));
   };
 
-  const handleSave = (e: React.FormEvent) => {
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    const trimmedPass = draft.adminPasscode.trim();
-    if (trimmedPass.length < 6) {
-      showToast('Admin passcode must be at least 6 characters.', 'error');
-      return;
+    let nextHash = draft.adminPasscodeHash;
+    const trimmedPass = newPasscode.trim();
+    if (trimmedPass.length > 0) {
+      if (trimmedPass.length < 6) {
+        showToast('New admin passcode must be at least 6 characters.', 'error');
+        return;
+      }
+      nextHash = await hashPasscode(trimmedPass);
     }
     const clamped: SiteContent = {
       ...draft,
-      adminPasscode: trimmedPass,
+      adminPasscodeHash: nextHash,
       couponDiscountPercent: Math.min(90, Math.max(0, Number(draft.couponDiscountPercent) || 0)),
       localDeliveryFee: Math.max(0, Number(draft.localDeliveryFee) || 0),
       plans: draft.plans.map((p) => ({
@@ -68,7 +73,9 @@ export const SiteEditorAdminPage: React.FC = () => {
         originalPrice: Math.max(0, Number(p.originalPrice) || 0),
       })),
     };
+    delete clamped.adminPasscode;
     updateSiteContent(clamped);
+    setNewPasscode('');
   };
 
   const handleExportSiteJSON = () => {
@@ -350,15 +357,15 @@ export const SiteEditorAdminPage: React.FC = () => {
             </h2>
             <div>
               <label className="block text-xs font-semibold text-zinc-400 mb-1">
-                Change Passcode (min 6 characters)
+                New Passcode (leave blank to keep current)
               </label>
               <div className="relative">
                 <input
                   type={showPasscode ? 'text' : 'password'}
-                  minLength={6}
                   autoComplete="new-password"
-                  value={draft.adminPasscode}
-                  onChange={(e) => updateField('adminPasscode', e.target.value)}
+                  placeholder="Min 6 characters"
+                  value={newPasscode}
+                  onChange={(e) => setNewPasscode(e.target.value)}
                   className="w-full bg-obsidian border border-border rounded-xl px-3.5 py-2 pr-10 text-sm text-white"
                 />
                 <button
@@ -370,6 +377,9 @@ export const SiteEditorAdminPage: React.FC = () => {
                   {showPasscode ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
+              <p className="text-[11px] text-zinc-500 mt-1.5">
+                Stored as a SHA-256 hash — plaintext passcodes are never saved in your JSON backups.
+              </p>
             </div>
           </div>
         </section>

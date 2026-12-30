@@ -68,7 +68,8 @@ export interface SiteContent {
   couponCode: string;
   couponDiscountPercent: number;
   localDeliveryFee: number;
-  adminPasscode: string;
+  adminPasscodeHash: string;
+  adminPasscode?: string; // legacy backup import support only
   offerBanner: OfferBanner;
   stats: SiteStat[];
   services: GymService[];
