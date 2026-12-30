@@ -10,7 +10,7 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
   phone: '96922 73533',
   contactPerson: 'Biplab',
   whatsappNumber: '919692273533',
-  email: 'contact@7daysfitnessbalasore.com',
+  email: 'contact@7daysfitness.netlify.app',
   address: 'Glory Tower, ITI Square, Near RTO Office, Balasore, Odisha',
   hours: 'Open 7 Days: 5:30 AM – 10:00 PM',
   instagramUrl: 'https://www.instagram.com/7daysfitness.balasore/',

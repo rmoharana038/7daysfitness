@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Instagram, MapPin, Phone, Mail, Clock, ShieldCheck, Users, ShoppingBag } from 'lucide-react';
+import { Instagram, MapPin, Phone, Mail, Clock, ShoppingBag } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 
 export const Footer: React.FC = () => {
@@ -58,10 +58,10 @@ export const Footer: React.FC = () => {
             </ul>
           </div>
 
-          {/* Quick & Admin Links */}
+          {/* Quick Links */}
           <div>
             <h4 className="font-display text-lg uppercase font-bold text-white tracking-wider mb-4">
-              Store & Admin
+              Store
             </h4>
             <ul className="space-y-2.5 text-sm">
               <li>
@@ -78,22 +78,6 @@ export const Footer: React.FC = () => {
                 <a href="/#bmi" className="hover:text-white">
                   BMI & Goal Calculator
                 </a>
-              </li>
-              <li className="pt-2 border-t border-border/60">
-                <Link
-                  to="/admin/clients"
-                  className="text-zinc-300 hover:text-crimson inline-flex items-center gap-2 font-medium"
-                >
-                  <Users className="w-4 h-4 text-crimson" /> Clients Admin Panel
-                </Link>
-              </li>
-              <li>
-                <Link
-                  to="/admin/store"
-                  className="text-zinc-300 hover:text-gold inline-flex items-center gap-2 font-medium"
-                >
-                  <ShieldCheck className="w-4 h-4 text-gold" /> Store & Sales Admin
-                </Link>
               </li>
             </ul>
           </div>
@@ -123,7 +107,7 @@ export const Footer: React.FC = () => {
               </li>
               <li className="flex items-center gap-2.5">
                 <Mail className="w-4 h-4 text-crimson shrink-0" />
-                <a href={`mailto:${siteContent.email}`} className="hover:text-white break-all">
+                <a href={`mailto:${siteContent.email}`} className="hover:text-white break-words">
                   {siteContent.email}
                 </a>
               </li>

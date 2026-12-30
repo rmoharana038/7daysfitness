@@ -93,9 +93,13 @@ interface AppContextValue {
 const AppContext = createContext<AppContextValue | undefined>(undefined);
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [siteContent, setSiteContent] = useState<SiteContent>(() =>
-    loadJSON(STORAGE_KEYS.site, DEFAULT_SITE_CONTENT)
-  );
+  const [siteContent, setSiteContent] = useState<SiteContent>(() => {
+    const loaded = loadJSON(STORAGE_KEYS.site, DEFAULT_SITE_CONTENT);
+    if (loaded.email === 'contact@7daysfitnessbalasore.com') {
+      return { ...loaded, email: 'contact@7daysfitness.netlify.app' };
+    }
+    return loaded;
+  });
   const [products, setProducts] = useState<SupplementProduct[]>(() =>
     loadJSON(STORAGE_KEYS.products, DEFAULT_PRODUCTS)
   );

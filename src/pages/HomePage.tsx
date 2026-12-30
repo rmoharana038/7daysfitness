@@ -578,7 +578,7 @@ export const HomePage: React.FC = () => {
               >
                 <Mail className="w-5 h-5 text-crimson mb-2" />
                 <div className="text-xs text-zinc-400">Email Contact</div>
-                <div className="font-bold text-white text-sm mt-0.5 break-all">{siteContent.email}</div>
+                <div className="font-bold text-white text-[13px] mt-0.5 break-words">{siteContent.email}</div>
               </a>
               <a
                 href={siteContent.instagramUrl}

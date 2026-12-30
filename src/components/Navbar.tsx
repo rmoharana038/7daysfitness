@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Menu, X, ShoppingBag, ShieldCheck, Flame, PhoneCall } from 'lucide-react';
+import { Menu, X, ShoppingBag, Flame, PhoneCall } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 
 export const Navbar: React.FC = () => {
@@ -116,15 +116,6 @@ export const Navbar: React.FC = () => {
               )}
             </button>
 
-            <Link
-              to="/admin"
-              title="Admin Portal (Clients & Store Sales)"
-              className="hidden sm:inline-flex items-center gap-1.5 p-2.5 sm:px-3 sm:py-2 rounded-xl bg-card border border-border hover:border-gold/50 text-zinc-300 hover:text-gold text-xs font-semibold transition-colors"
-            >
-              <ShieldCheck className="w-4 h-4" />
-              <span className="hidden xl:inline">Admin</span>
-            </Link>
-
             <button
               onClick={() => scrollToSection('pricing')}
               className="hidden sm:inline-flex items-center bg-crimson hover:bg-crimson-dark text-white text-sm font-bold px-4 py-2.5 rounded-xl shadow-[0_4px_20px_rgba(225,29,42,0.35)] transition-all hover:scale-[1.02]"
@@ -176,22 +167,6 @@ export const Navbar: React.FC = () => {
             >
               Contact & Location
             </button>
-            <div className="pt-2 border-t border-border flex flex-wrap gap-2">
-              <Link
-                to="/admin/clients"
-                onClick={() => setMobileOpen(false)}
-                className="flex-1 text-center px-3 py-2 rounded-lg bg-card border border-border text-xs font-semibold text-zinc-300"
-              >
-                Clients Admin
-              </Link>
-              <Link
-                to="/admin/store"
-                onClick={() => setMobileOpen(false)}
-                className="flex-1 text-center px-3 py-2 rounded-lg bg-card border border-border text-xs font-semibold text-zinc-300"
-              >
-                Store Admin
-              </Link>
-            </div>
           </div>
         )}
       </nav>
