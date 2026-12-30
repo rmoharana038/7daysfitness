@@ -145,7 +145,7 @@ export const BMICalculator: React.FC = () => {
               <a
                 href={buildWhatsAppUrl(
                   siteContent.whatsappNumber,
-                  `Hi ${siteContent.contactPerson}! My BMI is ${bmi.toFixed(1)} (${bmiLabel}), height ${height}cm, weight ${weight}kg. Goal: ${goal}. Please suggest the best plan & diet chart at 7 Days Fitness!`
+                  `Hi ${siteContent.contactPerson}! ${bmi > 0 ? `My BMI is ${bmi.toFixed(1)} (${bmiLabel}), height ${height}cm, weight ${weight}kg.` : 'I need help picking a workout plan.'} Goal: ${goal}. Please suggest the best plan & diet chart at 7 Days Fitness!`
                 )}
                 target="_blank"
                 rel="noopener noreferrer"

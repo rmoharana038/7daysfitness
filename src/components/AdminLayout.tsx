@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import {
   Users,
@@ -30,8 +30,26 @@ export const AdminLayout: React.FC<{ children: React.ReactNode }> = ({ children 
   } = useApp();
   const [passcode, setPasscode] = useState('');
   const [showPass, setShowPass] = useState(false);
+  const [failedAttempts, setFailedAttempts] = useState(0);
+  const [lockUntil, setLockUntil] = useState(0);
+  const [lockRemaining, setLockRemaining] = useState(0);
   const location = useLocation();
   const fileRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (lockUntil <= Date.now()) {
+      setLockRemaining(0);
+      return;
+    }
+    const tick = () => {
+      const secs = Math.max(0, Math.ceil((lockUntil - Date.now()) / 1000));
+      setLockRemaining(secs);
+      if (secs === 0) setLockUntil(0);
+    };
+    tick();
+    const timer = window.setInterval(tick, 500);
+    return () => window.clearInterval(timer);
+  }, [lockUntil]);
 
   if (!isAdminAuth) {
     return (
@@ -57,7 +75,19 @@ export const AdminLayout: React.FC<{ children: React.ReactNode }> = ({ children 
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              loginAdmin(passcode);
+              if (lockRemaining > 0) return;
+              const ok = loginAdmin(passcode);
+              if (ok) {
+                setFailedAttempts(0);
+                setPasscode('');
+              } else {
+                const next = failedAttempts + 1;
+                setFailedAttempts(next);
+                if (next >= 5) {
+                  setLockUntil(Date.now() + 30_000);
+                  setFailedAttempts(0);
+                }
+              }
             }}
             className="space-y-4"
           >
@@ -71,28 +101,36 @@ export const AdminLayout: React.FC<{ children: React.ReactNode }> = ({ children 
                   value={passcode}
                   onChange={(e) => setPasscode(e.target.value)}
                   placeholder="Enter passcode"
+                  autoComplete="current-password"
+                  disabled={lockRemaining > 0}
                   autoFocus
-                  className="w-full bg-card border border-border rounded-xl px-4 py-3 pr-10 text-sm text-white focus:outline-none focus:border-crimson"
+                  className="w-full bg-card border border-border rounded-xl px-4 py-3 pr-10 text-sm text-white focus:outline-none focus:border-crimson disabled:opacity-50"
                 />
                 <button
                   type="button"
+                  aria-label={showPass ? 'Hide passcode' : 'Show passcode'}
                   onClick={() => setShowPass(!showPass)}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-white"
                 >
                   {showPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
+              {lockRemaining > 0 && (
+                <p className="text-xs text-red-400 mt-2 font-semibold">
+                  Too many failed attempts. Please wait {lockRemaining}s before trying again.
+                </p>
+              )}
               <p className="text-[11px] text-zinc-500 mt-2">
-                Default demo passcode: <code className="text-gold font-bold">{siteContent.adminPasscode}</code>{' '}
-                (changeable inside Website Editor).
+                For production multi-device access, connect server-side authentication (e.g. Supabase Auth or Netlify Identity).
               </p>
             </div>
 
             <button
               type="submit"
-              className="w-full bg-crimson hover:bg-crimson-dark text-white font-bold py-3.5 rounded-xl shadow-[0_6px_25px_rgba(225,29,42,0.35)] transition-all"
+              disabled={lockRemaining > 0}
+              className="w-full bg-crimson hover:bg-crimson-dark disabled:opacity-50 text-white font-bold py-3.5 rounded-xl shadow-[0_6px_25px_rgba(225,29,42,0.35)] transition-all"
             >
-              Unlock Admin Dashboard
+              {lockRemaining > 0 ? `Locked (${lockRemaining}s)` : 'Unlock Admin Dashboard'}
             </button>
           </form>
 
@@ -127,10 +165,19 @@ export const AdminLayout: React.FC<{ children: React.ReactNode }> = ({ children 
   const handleImport = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      showToast('Backup file is too large (max 5 MB).', 'error');
+      e.target.value = '';
+      return;
+    }
     const reader = new FileReader();
     reader.onload = () => {
       try {
         const parsed = JSON.parse(String(reader.result));
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+          showToast('Invalid backup format.', 'error');
+          return;
+        }
         importFullBackup(parsed);
       } catch {
         showToast('Invalid JSON backup file', 'error');

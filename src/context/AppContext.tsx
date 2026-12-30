@@ -157,6 +157,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, []);
 
   const loginAdmin = (passcode: string): boolean => {
+    if (!passcode.trim()) {
+      showToast('Please enter the passcode', 'error');
+      return false;
+    }
     if (passcode.trim() === siteContent.adminPasscode) {
       setIsAdminAuth(true);
       sessionStorage.setItem(STORAGE_KEYS.auth, 'true');
@@ -303,6 +307,24 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const updateOrderStatus = (id: string, status: OrderStatus) => {
+    const existing = orders.find((o) => o.id === id);
+    if (!existing || existing.status === status) return;
+
+    // Restore stock when cancelling an active order; re-deduct when re-opening a cancelled order
+    const wasCancelled = existing.status === 'Cancelled';
+    const isCancelled = status === 'Cancelled';
+    if (wasCancelled !== isCancelled) {
+      setProducts((prev) =>
+        prev.map((p) => {
+          const matched = existing.items.filter((i) => i.productId === p.id);
+          if (matched.length === 0) return p;
+          const qtySum = matched.reduce((acc, i) => acc + i.quantity, 0);
+          const nextStock = isCancelled ? p.stock + qtySum : Math.max(0, p.stock - qtySum);
+          return { ...p, stock: nextStock, inStock: nextStock > 0 };
+        })
+      );
+    }
+
     setOrders((prev) => prev.map((o) => (o.id === id ? { ...o, status } : o)));
     showToast(`Order ${id} marked as ${status}`);
   };
@@ -313,11 +335,43 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const importFullBackup: AppContextValue['importFullBackup'] = (data) => {
-    if (data.siteContent) setSiteContent(data.siteContent);
-    if (data.products) setProducts(data.products);
-    if (data.clients) setClients(data.clients);
-    if (data.orders) setOrders(data.orders);
-    showToast('Backup imported successfully!');
+    if (!data || typeof data !== 'object' || Array.isArray(data)) {
+      showToast('Invalid backup file format.', 'error');
+      return;
+    }
+    let importedAny = false;
+    if (
+      data.siteContent &&
+      typeof data.siteContent === 'object' &&
+      !Array.isArray(data.siteContent) &&
+      typeof data.siteContent.gymName === 'string' &&
+      Array.isArray(data.siteContent.services) &&
+      Array.isArray(data.siteContent.plans)
+    ) {
+      const cleanPasscode =
+        typeof data.siteContent.adminPasscode === 'string' && data.siteContent.adminPasscode.trim().length >= 4
+          ? data.siteContent.adminPasscode.trim()
+          : siteContent.adminPasscode;
+      setSiteContent({ ...DEFAULT_SITE_CONTENT, ...data.siteContent, adminPasscode: cleanPasscode });
+      importedAny = true;
+    }
+    if (Array.isArray(data.products) && data.products.every((p) => p && typeof p.id === 'string' && typeof p.name === 'string')) {
+      setProducts(data.products);
+      importedAny = true;
+    }
+    if (Array.isArray(data.clients) && data.clients.every((c) => c && typeof c.id === 'string' && typeof c.name === 'string')) {
+      setClients(data.clients.map((c) => ({ ...c, status: computeClientStatus(c.expiryDate, c.status) })));
+      importedAny = true;
+    }
+    if (Array.isArray(data.orders) && data.orders.every((o) => o && typeof o.id === 'string' && Array.isArray(o.items))) {
+      setOrders(data.orders);
+      importedAny = true;
+    }
+    if (importedAny) {
+      showToast('Backup imported successfully!');
+    } else {
+      showToast('No valid data sections found in backup file.', 'error');
+    }
   };
 
   const resetAllDemoData = () => {

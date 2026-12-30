@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { X, ShoppingBag, MessageCircle, Check, Star, Minus, Plus, ShieldCheck } from 'lucide-react';
 import type { SupplementProduct } from '../types';
 import { useApp } from '../context/AppContext';
-import { buildWhatsAppUrl, formatINR, getDiscountPercent } from '../utils/helpers';
+import { buildWhatsAppUrl, formatINR, getDiscountPercent, safeImageSrc } from '../utils/helpers';
 
 interface Props {
   product: SupplementProduct | null;
@@ -46,7 +46,7 @@ export const ProductQuickViewModal: React.FC<Props> = ({ product, onClose }) => 
         <div className="grid grid-cols-1 md:grid-cols-2">
           {/* Image */}
           <div className="relative bg-[#141418] aspect-square md:aspect-auto flex items-center justify-center overflow-hidden">
-            <img src={product.image} alt={product.name} className="w-full h-full object-cover" />
+            <img src={safeImageSrc(product.image)} alt={product.name} className="w-full h-full object-cover" />
             {discountPct > 0 && (
               <span className="absolute top-4 left-4 bg-crimson text-white text-xs font-extrabold px-3 py-1 rounded-full">
                 SAVE {discountPct}%

@@ -24,7 +24,7 @@ import { ProductCard } from '../components/ProductCard';
 import { ProductQuickViewModal } from '../components/ProductQuickViewModal';
 import { MembershipBookingModal } from '../components/MembershipBookingModal';
 import { BMICalculator } from '../components/BMICalculator';
-import { buildWhatsAppUrl, formatINR, submitNetlifyForm } from '../utils/helpers';
+import { buildWhatsAppUrl, formatINR, isValidPhone, safeHref, submitNetlifyForm } from '../utils/helpers';
 import type { MembershipPlan, SupplementProduct } from '../types';
 
 export const HomePage: React.FC = () => {
@@ -55,13 +55,21 @@ export const HomePage: React.FC = () => {
 
   const handleContactSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    await submitNetlifyForm('contact', {
-      name: cName,
-      email: cEmail,
-      phone: cPhone,
+    if (!isValidPhone(cPhone)) {
+      showToast('Please enter a valid 10-digit phone number.', 'error');
+      return;
+    }
+    const ok = await submitNetlifyForm('contact', {
+      name: cName.trim(),
+      email: cEmail.trim(),
+      phone: cPhone.trim(),
       subject: cSubject,
-      message: cMessage,
+      message: cMessage.trim(),
     });
+    if (!ok && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
+      showToast('Could not send message right now. Please message us on WhatsApp.', 'error');
+      return;
+    }
     setCSent(true);
     showToast('Message sent! We will get back to you soon.');
     setCName('');
@@ -581,7 +589,7 @@ export const HomePage: React.FC = () => {
                 <div className="font-bold text-white text-[13px] mt-0.5 break-words">{siteContent.email}</div>
               </a>
               <a
-                href={siteContent.instagramUrl}
+                href={safeHref(siteContent.instagramUrl)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="p-5 rounded-2xl bg-card border border-border hover:border-pink-500/60 transition-colors"
@@ -618,7 +626,7 @@ export const HomePage: React.FC = () => {
                   </div>
                 </div>
                 <a
-                  href={siteContent.googleMapUrl}
+                  href={safeHref(siteContent.googleMapUrl)}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="shrink-0 bg-crimson hover:bg-crimson-dark text-white text-xs font-bold px-3.5 py-2 rounded-xl inline-flex items-center gap-1.5"
@@ -628,7 +636,8 @@ export const HomePage: React.FC = () => {
               </div>
               <iframe
                 title="7 Days Fitness Location Map"
-                src={siteContent.googleMapEmbedUrl}
+                src={safeHref(siteContent.googleMapEmbedUrl, '')}
+                sandbox="allow-scripts allow-same-origin allow-popups"
                 className="w-full h-64 border-0 grayscale contrast-125 opacity-90 hover:grayscale-0 transition-all"
                 loading="lazy"
                 referrerPolicy="no-referrer-when-downgrade"

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { X, CheckCircle2, MessageCircle, CalendarCheck } from 'lucide-react';
 import type { MembershipPlan } from '../types';
 import { useApp } from '../context/AppContext';
@@ -6,6 +6,7 @@ import {
   addMonthsToDate,
   buildWhatsAppUrl,
   formatINR,
+  isValidPhone,
   submitNetlifyForm,
   todayISO,
 } from '../utils/helpers';
@@ -25,11 +26,23 @@ export const MembershipBookingModal: React.FC<Props> = ({ plan, onClose }) => {
   const [notes, setNotes] = useState('');
   const [done, setDone] = useState(false);
 
+  // Reset confirmation screen whenever modal opens for a different plan
+  useEffect(() => {
+    if (plan) {
+      setDone(false);
+      setNotes('');
+    }
+  }, [plan?.id]);
+
   if (!plan) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !phone.trim()) return;
+    if (!isValidPhone(phone)) {
+      showToast('Please enter a valid 10-digit mobile number.', 'error');
+      return;
+    }
 
     const start = todayISO();
     const expiry = addMonthsToDate(start, plan.durationMonths || 1);

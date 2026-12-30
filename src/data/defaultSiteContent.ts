@@ -17,7 +17,7 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
   instagramHandle: '@7daysfitness.balasore',
   googleMapUrl: 'https://maps.app.goo.gl/xoR5yRX3d3QPMs2V7',
   googleMapEmbedUrl:
-    'https://www.google.com/maps?q=Glory+Tower,+ITI+Square,+Near+RTO+Office,+Balasore,+Odisha&output=embed',
+    'https://maps.google.com/maps?q=Glory+Tower,+ITI+Square,+Near+RTO+Office,+Balasore,+Odisha&t=&z=16&ie=UTF8&iwloc=&output=embed',
   couponCode: '7DAYS10',
   couponDiscountPercent: 10,
   localDeliveryFee: 50,

@@ -1,10 +1,24 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Instagram, MapPin, Phone, Mail, Clock, ShoppingBag } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { safeHref } from '../utils/helpers';
 
 export const Footer: React.FC = () => {
   const { siteContent } = useApp();
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  const goToSection = (sectionId: string) => {
+    if (location.pathname !== '/') {
+      navigate('/');
+      setTimeout(() => {
+        document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth' });
+      }, 120);
+    } else {
+      document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth' });
+    }
+  };
 
   return (
     <footer className="bg-surface border-t border-border text-zinc-400">
@@ -31,7 +45,7 @@ export const Footer: React.FC = () => {
             </p>
             <div className="flex items-center gap-3 pt-1">
               <a
-                href={siteContent.instagramUrl}
+                href={safeHref(siteContent.instagramUrl)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-card border border-border hover:border-crimson/60 hover:text-white text-xs font-semibold transition-colors"
@@ -50,9 +64,13 @@ export const Footer: React.FC = () => {
             <ul className="grid grid-cols-2 gap-2 text-sm">
               {siteContent.services.map((s) => (
                 <li key={s.id}>
-                  <a href="/#services" className="hover:text-crimson transition-colors">
+                  <button
+                    type="button"
+                    onClick={() => goToSection('services')}
+                    className="hover:text-crimson transition-colors text-left"
+                  >
                     {s.name}
-                  </a>
+                  </button>
                 </li>
               ))}
             </ul>
@@ -70,14 +88,14 @@ export const Footer: React.FC = () => {
                 </Link>
               </li>
               <li>
-                <a href="/#pricing" className="hover:text-white">
+                <button type="button" onClick={() => goToSection('pricing')} className="hover:text-white text-left">
                   Membership & Offers
-                </a>
+                </button>
               </li>
               <li>
-                <a href="/#bmi" className="hover:text-white">
+                <button type="button" onClick={() => goToSection('bmi')} className="hover:text-white text-left">
                   BMI & Goal Calculator
-                </a>
+                </button>
               </li>
             </ul>
           </div>
@@ -91,7 +109,7 @@ export const Footer: React.FC = () => {
               <li className="flex items-start gap-2.5">
                 <MapPin className="w-4 h-4 text-crimson shrink-0 mt-0.5" />
                 <a
-                  href={siteContent.googleMapUrl}
+                  href={safeHref(siteContent.googleMapUrl)}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="hover:text-white transition-colors"

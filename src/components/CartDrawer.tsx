@@ -16,6 +16,8 @@ import { useApp } from '../context/AppContext';
 import {
   buildWhatsAppUrl,
   formatINR,
+  isValidPhone,
+  safeImageSrc,
   submitNetlifyForm,
 } from '../utils/helpers';
 import type { OrderItem, StoreOrder } from '../types';
@@ -79,8 +81,23 @@ export const CartDrawer: React.FC = () => {
 
   const handlePlaceOrder = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (cartDetails.length === 0) {
+      setStep('cart');
+      showToast('Your cart is empty.', 'error');
+      return;
+    }
     if (!customerName.trim() || !phone.trim()) {
       showToast('Please enter your name and phone number.', 'error');
+      return;
+    }
+    if (!isValidPhone(phone)) {
+      showToast('Please enter a valid 10-digit WhatsApp/mobile number.', 'error');
+      return;
+    }
+    const unavailable = cartDetails.find((i) => !i.product.inStock || i.quantity > i.product.stock);
+    if (unavailable) {
+      showToast(`"${unavailable.product.name}" only has ${unavailable.product.stock} in stock.`, 'error');
+      setStep('cart');
       return;
     }
     setSubmitting(true);
@@ -229,7 +246,7 @@ export const CartDrawer: React.FC = () => {
                       className="flex gap-3.5 p-3 rounded-2xl bg-card border border-border"
                     >
                       <img
-                        src={item.product.image}
+                        src={safeImageSrc(item.product.image)}
                         alt={item.product.name}
                         className="w-20 h-20 rounded-xl object-cover bg-obsidian shrink-0"
                       />

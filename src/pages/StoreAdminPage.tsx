@@ -36,6 +36,7 @@ import {
   formatDateShort,
   formatINR,
   getDiscountPercent,
+  safeImageSrc,
   todayISO,
 } from '../utils/helpers';
 
@@ -212,6 +213,7 @@ export const StoreAdminPage: React.FC = () => {
 
   const handleSaveProduct = (e: React.FormEvent) => {
     e.preventDefault();
+    const sanitizedImage = safeImageSrc(pImage.trim(), '/assets/prod-whey.jpg');
     const payload: Omit<SupplementProduct, 'id'> = {
       name: pName.trim(),
       brand: pBrand.trim() || '7DF Select',
@@ -223,8 +225,8 @@ export const StoreAdminPage: React.FC = () => {
         .split(',')
         .map((s) => s.trim())
         .filter(Boolean),
-      stock: Math.max(0, Number(pStock) || 0),
-      image: pImage.trim() || '/assets/prod-whey.jpg',
+      stock: Math.max(0, Math.floor(Number(pStock) || 0)),
+      image: sanitizedImage,
       description: pDesc.trim() || '100% genuine sealed supplement available at 7 Days Fitness Unisex Gym.',
       highlights: pHighlights
         .split(',')
@@ -248,7 +250,15 @@ export const StoreAdminPage: React.FC = () => {
     e.preventDefault();
     const prod = products.find((p) => p.id === (sProductId || products[0]?.id));
     if (!prod) return;
-    const qty = Math.max(1, Number(sQty) || 1);
+    const qty = Math.max(1, Math.floor(Number(sQty) || 1));
+    if (prod.stock <= 0) {
+      showToast(`"${prod.name}" is out of stock.`, 'error');
+      return;
+    }
+    if (qty > prod.stock) {
+      showToast(`Only ${prod.stock} unit(s) available for "${prod.name}".`, 'error');
+      return;
+    }
     const total = prod.price * qty;
 
     createOrder({

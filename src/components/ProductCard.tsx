@@ -1,7 +1,7 @@
 import React from 'react';
 import { ShoppingBag, Star, Eye } from 'lucide-react';
 import type { SupplementProduct } from '../types';
-import { formatINR, getDiscountPercent } from '../utils/helpers';
+import { formatINR, getDiscountPercent, safeImageSrc } from '../utils/helpers';
 import { useApp } from '../context/AppContext';
 
 interface Props {
@@ -19,7 +19,7 @@ export const ProductCard: React.FC<Props> = ({ product, onQuickView }) => {
       {/* Image */}
       <div className="relative aspect-square bg-[#141418] overflow-hidden">
         <img
-          src={product.image}
+          src={safeImageSrc(product.image)}
           alt={product.name}
           loading="lazy"
           onClick={() => onQuickView(product)}

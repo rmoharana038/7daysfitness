@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Save, RotateCcw, Download, Flame, Phone, Globe, Tag, Lock } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Save, RotateCcw, Download, Flame, Phone, Globe, Tag, Lock, Eye, EyeOff } from 'lucide-react';
 import { AdminLayout } from '../components/AdminLayout';
 import { useApp } from '../context/AppContext';
 import type { SiteContent } from '../types';
@@ -9,6 +9,11 @@ import { DEFAULT_SITE_CONTENT } from '../data/defaultSiteContent';
 export const SiteEditorAdminPage: React.FC = () => {
   const { siteContent, updateSiteContent, resetSiteContent, showToast } = useApp();
   const [draft, setDraft] = useState<SiteContent>(structuredClone(siteContent));
+  const [showPasscode, setShowPasscode] = useState(false);
+
+  useEffect(() => {
+    setDraft(structuredClone(siteContent));
+  }, [siteContent]);
 
   const updateField = <K extends keyof SiteContent>(key: K, value: SiteContent[K]) => {
     setDraft((prev) => ({ ...prev, [key]: value }));
@@ -47,7 +52,23 @@ export const SiteEditorAdminPage: React.FC = () => {
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
-    updateSiteContent(draft);
+    const trimmedPass = draft.adminPasscode.trim();
+    if (trimmedPass.length < 6) {
+      showToast('Admin passcode must be at least 6 characters.', 'error');
+      return;
+    }
+    const clamped: SiteContent = {
+      ...draft,
+      adminPasscode: trimmedPass,
+      couponDiscountPercent: Math.min(90, Math.max(0, Number(draft.couponDiscountPercent) || 0)),
+      localDeliveryFee: Math.max(0, Number(draft.localDeliveryFee) || 0),
+      plans: draft.plans.map((p) => ({
+        ...p,
+        price: Math.max(0, Number(p.price) || 0),
+        originalPrice: Math.max(0, Number(p.originalPrice) || 0),
+      })),
+    };
+    updateSiteContent(clamped);
   };
 
   const handleExportSiteJSON = () => {
@@ -328,12 +349,27 @@ export const SiteEditorAdminPage: React.FC = () => {
               <Lock className="w-5 h-5 text-crimson" /> Admin Passcode
             </h2>
             <div>
-              <label className="block text-xs font-semibold text-zinc-400 mb-1">Change Passcode</label>
-              <input
-                value={draft.adminPasscode}
-                onChange={(e) => updateField('adminPasscode', e.target.value)}
-                className="w-full bg-obsidian border border-border rounded-xl px-3.5 py-2 text-sm text-white"
-              />
+              <label className="block text-xs font-semibold text-zinc-400 mb-1">
+                Change Passcode (min 6 characters)
+              </label>
+              <div className="relative">
+                <input
+                  type={showPasscode ? 'text' : 'password'}
+                  minLength={6}
+                  autoComplete="new-password"
+                  value={draft.adminPasscode}
+                  onChange={(e) => updateField('adminPasscode', e.target.value)}
+                  className="w-full bg-obsidian border border-border rounded-xl px-3.5 py-2 pr-10 text-sm text-white"
+                />
+                <button
+                  type="button"
+                  aria-label={showPasscode ? 'Hide passcode' : 'Show passcode'}
+                  onClick={() => setShowPasscode(!showPasscode)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-white"
+                >
+                  {showPasscode ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
             </div>
           </div>
         </section>
